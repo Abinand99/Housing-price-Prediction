@@ -3,10 +3,29 @@
 Predict `AffordabilityPercentageTrue`, the share of households spending ≤30% of income on
 housing, for each ZIP in July 2026. Training data covers May and June.
 
-- `housing_affordability.ipynb`: Kaggle notebook. Attach the competition data and run all cells.
-- `housing_affordability.py`: the same code as a script (`DATA_DIR=<folder> python housing_affordability.py`).
+**Author:** Abinand K Vinod · **Final submission:** v6 (new-ZIP CV RMSE 10.71)
+
+| File | What it is |
+|---|---|
+| `housing_affordability.ipynb` | The full pipeline as a Kaggle notebook: features, training, validation, prediction, `submission.csv` |
+| `housing_affordability.py` | The same code as a plain script |
+| `WRITEUP.md` | Full methodology: features, models, hyperparameters, training, environment |
+| `steps/` | Exploratory analysis cells (EDA, 3D plots, feature tests). Not needed to reproduce. |
 
 The competition data is **not** in this repo: the rules forbid redistributing it.
+
+## How to reproduce
+
+1. Open a Kaggle notebook with **CPU** acceleration, or use any Linux machine with Python 3,
+   pandas, numpy, scikit-learn, LightGBM and PyTorch (CPU).
+2. Attach the competition data (`train.csv`, `test.csv`, `sample_submission.csv`). On Kaggle
+   it is found automatically under `/kaggle/input`. Elsewhere, set `DATA_DIR=<folder>`.
+3. Import `housing_affordability.ipynb` (or run `python housing_affordability.py`) with
+   `QUICK = False`, the default, and run everything. It takes about 60–70 minutes on 4 CPU cores.
+4. The first cell prints the Python and library versions. The run prints validation scores
+   and writes `submission.csv`.
+
+Only the three official competition files are used. No external data, APIs or pretrained models.
 
 ## What we found in the data
 
@@ -20,18 +39,6 @@ The competition data is **not** in this repo: the rules forbid redistributing it
 | Income never changes between months. | It's a fixed ZIP attribute. |
 | July features jumped for the same ZIPs: senior% +0.37 std, adults +0.29 std, young adults +0.32 std. | We also train on July features so the model matches the new ZIPs' July rows. |
 | `RentIndex` is missing for 8.7% of train rows but only 9 test rows. | Fill it from the same ZIP's July value. |
-
-## Approach
-
-1. **Seen ZIPs:** June value plus the state's average monthly drift.
-2. **New ZIPs:** LightGBM and CatBoost trained on:
-   - rent vs income: `log(income / (40 × rent))`
-   - household-mix ratios
-   - each ZIP compared with its area's average
-   - neighbour labels: smoothed averages over state, metro, zip3 and city, plus the closest
-     1, 3 and 8 ZIP numbers. These are always built without the ZIP's own label.
-3. **Validation:** 5-fold over ZIPs. Hidden ZIPs are scored on their July-feature rows,
-   which mimics a genuinely new ZIP.
 
 ## Experiment log (new-ZIP CV RMSE; lower is better)
 
@@ -93,10 +100,3 @@ roughly `0.2 × seen error + 0.8 × new error`, with the new-ZIP error ≈ 12, w
 - Round-2 network designs (pre-registered, fixed 20% weight, needed > 0.05 on two splits):
   embedding + batch-norm combined gained only −0.04/−0.04; finer location codes (zip4, City)
   overfit (alone 14.3) and made the blend worse (+0.18/+0.14). Stopped here; v6 is final.
-
-## Ideas not tried yet
-
-- More seeds and folds, and Optuna tuning of LightGBM and CatBoost.
-- A level-aware drift for seen ZIPs (state × target level). It gave a small May→June gain: 1.166 vs 1.169.
-- Use the public leaderboard sparingly, e.g. one submission with and one without the seen-ZIP drift.
-  Only 30% of test is public, so don't chase it.

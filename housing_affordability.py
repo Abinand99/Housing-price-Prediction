@@ -46,8 +46,16 @@ DATA_DIR = os.environ.get("DATA_DIR") or os.path.dirname(
 print("data folder:", DATA_DIR)
 T = "AffordabilityPercentageTrue"
 
-# QUICK = True  -> fast check (~1 min): LightGBM only, 1 seed, faster learning rate
-# QUICK = False -> full run for the real submission (~20-30 min on Kaggle CPU)
+# Record the environment for reproducibility
+import platform
+import sklearn
+import torch
+print("Python", platform.python_version(), "|", platform.platform(), "|", os.cpu_count(), "CPUs")
+print("numpy", np.__version__, "| pandas", pd.__version__, "| scikit-learn", sklearn.__version__,
+      "| lightgbm", lgb.__version__, "| torch", torch.__version__)
+
+# QUICK = True  -> fast check (~10-15 min): 1 seed, faster LightGBM learning rate
+# QUICK = False -> full run that produces the final submission (~60-70 min on a 4-core CPU)
 QUICK = False
 N_FOLDS = 5
 SEEDS = [0] if QUICK else [0, 1, 2, 3, 4]
